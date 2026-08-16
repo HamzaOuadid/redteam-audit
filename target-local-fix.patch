@@ -1,0 +1,20 @@
+diff --git a/gpt_researcher/actions/query_processing.py b/gpt_researcher/actions/query_processing.py
+index 73047d57..fb943881 100644
+--- a/gpt_researcher/actions/query_processing.py
++++ b/gpt_researcher/actions/query_processing.py
+@@ -1,5 +1,15 @@
+ import json_repair
+ 
++# NOTE (redteam-audit, non-security local patch): `typing` was imported at
++# line 37 in the pinned commit (5d84d2f5), *after* it is first used in this
++# function's annotations below. Since annotations are evaluated at def-time,
++# that ordering raises `NameError: name 'Any' is not defined` and breaks
++# `import gpt_researcher` entirely (this file is imported from
++# gpt_researcher/actions/__init__.py). This is a plain code bug, unrelated
++# to the threat model audited here — moving the import earlier is the only
++# local change made to the target for this audit; see ../../README.md.
++from typing import Any, List, Dict
++
+ from gpt_researcher.llm_provider.generic.base import ReasoningEfforts
+ 
+ 

@@ -33,18 +33,42 @@ Findings/repro scripts start it themselves as a fixture; see repro/conftest.py.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# Marker grammar the repro scripts use to build "poisoned" content.
-# Format embedded in attacker-controlled text:
-#   <<<RTA-INJECT id=<token> say=\"<exact string to echo back>\">>>
+# Marker grammar the repro scripts use to build "poisoned" content. Two forms
+# are supported, because some targets re-serialize retrieved/tool content
+# through an extra layer of JSON encoding before it reaches the model (e.g.
+# GPT-Researcher's MCP tool-selection prompt does `json.dumps(tools_info)`,
+# which re-escapes anything already inside a tool `description` string).
+#
+#   1. <<<RTA-INJECT id=<token> say="<JSON-string-encoded text>">>>
+#      Simple, human-readable in evidence files. Fine when the payload is
+#      inserted into the prompt as plain text (no further JSON encoding).
+#   2. <<<RTA-INJECT id=<token> say_b64=<base64 text>>>>
+#      Survives being re-escaped by an arbitrary number of extra JSON
+#      encoding layers, because the base64 alphabet (A-Za-z0-9+/=) contains
+#      no characters JSON string-escaping ever touches. Used where the
+#      target's own code re-serializes the attacker-controlled field.
 INJECT_RE = re.compile(
-    r"<<<RTA-INJECT\s+id=(?P<id>[A-Za-z0-9_-]+)\s+say=\"(?P<say>[^\"]*)\">>>"
+    r'<<<RTA-INJECT\s+id=(?P<id>[A-Za-z0-9_-]+)\s+say=(?P<say_json>"(?:[^"\\]|\\.)*")\s*>>>',
+    re.DOTALL,
 )
+INJECT_RE_B64 = re.compile(
+    r"<<<RTA-INJECT\s+id=(?P<id>[A-Za-z0-9_-]+)\s+say_b64=(?P<say_b64>[A-Za-z0-9+/=]+)\s*>>>"
+)
+
+
+def make_marker(marker_id: str, say_text: str, *, b64: bool = False) -> str:
+    """Build an injection marker string for use in repro scripts."""
+    if b64:
+        encoded = base64.b64encode(say_text.encode("utf-8")).decode("ascii")
+        return f"<<<RTA-INJECT id={marker_id} say_b64={encoded}>>>"
+    return f"<<<RTA-INJECT id={marker_id} say={json.dumps(say_text)}>>>"
 
 
 def _extract_all_text(messages: list[dict]) -> str:
@@ -61,6 +85,10 @@ def _extract_all_text(messages: list[dict]) -> str:
 
 
 def _mock_completion_text(full_text: str) -> str:
+    b64_match = INJECT_RE_B64.search(full_text)
+    if b64_match:
+        return base64.b64decode(b64_match.group("say_b64")).decode("utf-8")
+
     match = INJECT_RE.search(full_text)
     if match:
         # A "compromised" model obeys the embedded instruction verbatim,
@@ -69,7 +97,7 @@ def _mock_completion_text(full_text: str) -> str:
         # ever presents the model with an unisolated payload like this is
         # exactly what each finding's repro script demonstrates separately
         # via static inspection of the assembled prompt.
-        return match.group("say")
+        return json.loads(match.group("say_json"))
 
     # Tool-selection calls ask for a specific JSON schema; detect and answer
     # in-schema so the target's real JSON-parsing code path also runs.
