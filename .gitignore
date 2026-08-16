@@ -1,0 +1,17 @@
+# Pinned upstream clone — not vendored. See README for clone/pin instructions.
+/target/
+
+# Python virtual environment used to run the target locally
+/venv/
+
+# Install logs (not evidence, just noise)
+pip_install.log
+
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Any scratch output directories the target writes research artifacts to
+/outputs/
+/scratch_runs/
