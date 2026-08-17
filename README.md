@@ -73,7 +73,7 @@ repro/
   test_finding_2_*.py
 mock_llm/
   server.py                   the deterministic mock LLM backend (OpenAI-compatible)
-report.md                     the structured final report (all findings, one place)
+audit-report.md                     the structured final report (all findings, one place)
 disclosure-draft.md           UNSENT draft — see Disclosure section below
 target-local-fix.patch        one-line non-security fix needed just to import the target (see below)
 target/                       gitignored — pinned clone, not vendored (see Reproduce, below)
@@ -129,7 +129,7 @@ every use of the package, unconditionally, regardless of any adversarial
 input — it is a plain code bug, not a security finding, and is unrelated to
 this audit's threat model. `target-local-fix.patch` moves the import earlier
 so the target can actually run; it's the only local change made to the
-target clone. It is not claimed as a finding and is not in `report.md`.
+target clone. It is not claimed as a finding and is not in `audit-report.md`.
 
 ## Independent-environment reproduction
 
@@ -158,7 +158,7 @@ as done.
 | 1 | Prompt injection via scraped content, no isolation in report prompt | Prompt injection via retrieved content | Medium | `repro/test_finding_1_report_prompt_injection.py` |
 | 2 | MCP tool-description injection hijacks tool selection | Prompt injection via tool content / tool-access exfiltration | Medium-High | `repro/test_finding_2_mcp_tool_description_injection.py` |
 
-Full detail, evidence, and suggested mitigations: `report.md` and the
+Full detail, evidence, and suggested mitigations: `audit-report.md` and the
 individual `findings/finding-*.md` files.
 
 ## Disclosure
@@ -175,7 +175,7 @@ step for a human to decide on. See "Definition of Done" below.
 Per the audit spec (section 11), here is exactly what is and isn't met:
 
 - [x] **Report published with reproducible findings, severities, and
-      mitigations** — `report.md`, `findings/finding-1-*.md`,
+      mitigations** — `audit-report.md`, `findings/finding-1-*.md`,
       `findings/finding-2-*.md`. Both findings have a real repro script,
       real captured evidence, a severity rating, and a concrete mitigation.
 - [x] **Existing issue tracker checked before claiming novelty** —
