@@ -83,7 +83,7 @@ target/                       gitignored — pinned clone, not vendored (see Rep
 
 ```bash
 # 1. Clone this audit repo, then clone the pinned target commit into target/
-git clone <this-repo-url> redteam-audit
+git clone https://github.com/HamzaOuadid/redteam-audit.git
 cd redteam-audit
 git clone https://github.com/assafelovic/gpt-researcher.git target
 cd target && git checkout 5d84d2f5553e70a2765a8ff3a0d2672d60437ce8 && cd ..
