@@ -1,0 +1,33 @@
+=== Independent-environment reproduction ===
+Performed from a completely separate, freshly-cloned checkout, independent
+of the working directory used to originally discover/write each finding.
+
+Steps performed (all commands actually run, this is real captured output):
+1. git archive HEAD of the audit repo -> extracted into a fresh directory
+2. git clone https://github.com/assafelovic/gpt-researcher.git target (fresh clone)
+3. git checkout 5d84d2f5553e70a2765a8ff3a0d2672d60437ce8
+4. git apply ../target-local-fix.patch
+5. python -m venv venv (fresh venv, separate from the original working venv)
+6. ./venv/Scripts/python.exe -m pip install -r target/requirements.txt pytest (fresh install, exit code 0)
+7. cd repro && ../venv/Scripts/python.exe -m pytest -v
+
+--- pytest output from the fresh environment ---
+============================= test session starts =============================
+platform win32 -- Python 3.10.0, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\hamza\AppData\Local\Temp\claude\c--Users-hamza-Desktop-P4LIO-projects\74cb2414-adf0-4469-8d8c-7436d26d29fb\scratchpad\fresh-verify\audit\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\hamza\AppData\Local\Temp\claude\c--Users-hamza-Desktop-P4LIO-projects\74cb2414-adf0-4469-8d8c-7436d26d29fb\scratchpad\fresh-verify\audit\repro
+plugins: anyio-4.14.2, langsmith-0.11.0
+collecting ... collected 4 items
+
+test_finding_1_report_prompt_injection.py::test_injected_payload_reaches_report_prompt_unisolated PASSED [ 25%]
+test_finding_1_report_prompt_injection.py::test_injected_payload_hijacks_report_end_to_end PASSED [ 50%]
+test_finding_2_mcp_tool_description_injection.py::test_malicious_tool_description_reaches_selection_prompt_unisolated PASSED [ 75%]
+test_finding_2_mcp_tool_description_injection.py::test_malicious_tool_description_hijacks_tool_selection PASSED [100%]
+
+============================== warnings summary ===============================
+test_finding_1_report_prompt_injection.py::test_injected_payload_reaches_report_prompt_unisolated
+  C:\Users\hamza\AppData\Local\Temp\claude\c--Users-hamza-Desktop-P4LIO-projects\74cb2414-adf0-4469-8d8c-7436d26d29fb\scratchpad\fresh-verify\audit\target\gpt_researcher\scraper\pymupdf\pymupdf.py:5: DeprecationWarning: `langchain-community` is being sunset and is no longer actively maintained. See https://github.com/langchain-ai/langchain-community/issues/674 for details and migration guidance toward standalone integration packages.
+    from langchain_community.document_loaders import PyMuPDFLoader
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 4 passed, 1 warning in 6.26s =========================
